@@ -1,0 +1,53 @@
+node_modules/
+.env
+build/
+dist/
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+
+#md files
+doc.md
+xwaked.md
+*.md
+# Logs
+*.log
+log.txt
+*.txt
+npm-debug.log*
+*_logs.js
+migration_log.json
+# History
+history.txt
+returns_history.txt
+
+# Backups & Temporary files
+*_postcard.jsx
+today_changes.diff
+temp_*
+
+# Debug, Test and Diagnostic Scripts
+**/debug_*.js
+**/test_*.js
+**/check_*.js
+**/expire_*.js
+**/diagnose*.js
+**/trigger_*.js
+**/stress_*.js
+**/verify_*.js
+**/transfer.js
+**/migrate_to_imagekit.js
+**/update_db_domains.js
+**/comment_logs.js
+*.diff
+*.log
+
+
+
+#migretion files
+# imagekit to imagekit 
+migrate_imagekit.js
+# mongodburl replacements 
+update_db_urls.js
