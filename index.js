@@ -201,4 +201,4 @@ server.listen(port, async () => {
   }
 });
 
-// Trigger nodemon restart
+// Trigger nodemon restart - env and db fixed
