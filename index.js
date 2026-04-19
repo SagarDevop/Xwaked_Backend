@@ -9,15 +9,13 @@ console.log("Looking for .env at:", envPath);
 
 if (fs.existsSync(envPath)) {
   console.log("✅ .env file found!");
-  const result = dotenv.config({ path: envPath });
-  if (result.error) {
-    console.error("❌ Error loading .env:", result.error);
-  } else {
-    console.log("✅ .env loaded successfully");
-  }
+  dotenv.config({ path: envPath });
 } else {
-  console.error("❌ .env file NOT found at this path!");
-  // Fallback to default
+  if (process.env.RENDER) {
+    console.log("ℹ️ Running on Render, using dashboard environment variables");
+  } else {
+    console.warn("⚠️ .env file not found, using system environment variables");
+  }
   dotenv.config();
 }
 
@@ -187,7 +185,7 @@ server.listen(port, async () => {
   // Prevent Cold Starts (Render/Fly.io Free Tier)
   // Ping the server every 14 minutes (840000 ms)
   if (process.env.NODE_ENV === "production") {
-    const keepAliveURL = process.env.BASE_URL || `http://localhost:${port}`;
+    const keepAliveURL = process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${port}`;
     console.log(`⏰ Keep-Alive system active. Pinging ${keepAliveURL}/health every 14 mins.`);
 
     setInterval(async () => {

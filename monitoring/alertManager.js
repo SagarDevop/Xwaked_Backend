@@ -13,6 +13,8 @@ class AlertManager {
         };
 
         this.cooldownMs = (parseInt(process.env.ALERT_COOLDOWN_MINUTES) || 30) * 60 * 1000;
+        this.startTime = Date.now();
+        this.warmupMs = (parseInt(process.env.ALERT_WARMUP_MINUTES) || 2) * 60 * 1000;
     }
 
     // Check if cooldown period has passed
@@ -127,7 +129,7 @@ class AlertManager {
         const threshold = parseInt(process.env.API_P95_LIMIT_MS) || 500;
         const metricName = 'apiPerformance';
 
-        if (metrics.p95 > threshold) {
+        if (metrics.p95 > threshold && metrics.count >= 5) {
             this.alertState[metricName].consecutiveBreaches++;
 
             if (this.alertState[metricName].consecutiveBreaches >= 3 && this.canAlert(metricName)) {
@@ -162,7 +164,7 @@ class AlertManager {
         const threshold = parseFloat(process.env.ERROR_RATE_LIMIT) || 1;
         const metricName = 'errorRate';
 
-        if (metrics.rate > threshold) {
+        if (metrics.rate > threshold && metrics.requests >= 5) {
             if (this.canAlert(metricName)) {
                 this.sendAlert(metricName, {
                     name: 'API Error Rate',
@@ -246,6 +248,11 @@ class AlertManager {
     // Send alert email
     async sendAlert(metricName, data) {
         try {
+            // Suppress alerts during warm-up period (except for manual tests)
+            if (Date.now() - this.startTime < this.warmupMs) {
+                console.log(`ℹ️ Warm-up: Alert suppressed for ${metricName}`);
+                return;
+            }
             await emailService.sendAlert(data);
             console.log(`🚨 Alert sent for ${metricName}`);
         } catch (error) {
