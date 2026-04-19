@@ -51,7 +51,7 @@ class MonitoringService {
             this.logMetrics(metrics);
 
             // Check thresholds and send alerts if needed
-            this.alertManager.checkAllMetrics(metrics);
+            await this.alertManager.checkAllMetrics(metrics);
         } catch (error) {
             console.error('❌ Error during monitoring check:', error);
         }

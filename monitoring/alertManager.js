@@ -14,7 +14,7 @@ class AlertManager {
 
         this.cooldownMs = (parseInt(process.env.ALERT_COOLDOWN_MINUTES) || 30) * 60 * 1000;
         this.startTime = Date.now();
-        this.warmupMs = (parseInt(process.env.ALERT_WARMUP_MINUTES) || 2) * 60 * 1000;
+        this.warmupMs = (parseInt(process.env.ALERT_WARMUP_MINUTES) || 5) * 60 * 1000;
     }
 
     // Check if cooldown period has passed
@@ -125,11 +125,11 @@ class AlertManager {
     }
 
     // Check API Performance (requires 3 consecutive breaches)
-    checkApiPerformance(metrics) {
+    async checkApiPerformance(metrics) {
         const threshold = parseInt(process.env.API_P95_LIMIT_MS) || 500;
         const metricName = 'apiPerformance';
 
-        if (metrics.p95 > threshold && metrics.count >= 5) {
+        if (metrics.p95 > threshold && metrics.count >= 15) {
             this.alertState[metricName].consecutiveBreaches++;
 
             if (this.alertState[metricName].consecutiveBreaches >= 3 && this.canAlert(metricName)) {
@@ -160,11 +160,11 @@ class AlertManager {
     }
 
     // Check Error Rate
-    checkErrorRate(metrics) {
+    async checkErrorRate(metrics) {
         const threshold = parseFloat(process.env.ERROR_RATE_LIMIT) || 1;
         const metricName = 'errorRate';
 
-        if (metrics.rate > threshold && metrics.requests >= 5) {
+        if (metrics.rate > threshold && metrics.requests >= 15) {
             if (this.canAlert(metricName)) {
                 this.sendAlert(metricName, {
                     name: 'API Error Rate',
@@ -248,9 +248,10 @@ class AlertManager {
     // Send alert email
     async sendAlert(metricName, data) {
         try {
-            // Suppress alerts during warm-up period (except for manual tests)
+            const uptimeSec = Math.floor((Date.now() - this.startTime) / 1000);
+            // Suppress alerts during warm-up period
             if (Date.now() - this.startTime < this.warmupMs) {
-                console.log(`ℹ️ Warm-up: Alert suppressed for ${metricName}`);
+                console.log(`ℹ️ Warm-up (${uptimeSec}s): Alert suppressed for ${metricName}`);
                 return;
             }
             await emailService.sendAlert(data);
@@ -261,13 +262,13 @@ class AlertManager {
     }
 
     // Check all metrics
-    checkAllMetrics(allMetrics) {
-        this.checkMongoPool(allMetrics.mongoPool);
-        this.checkSocketConnections(allMetrics.socketConnections);
-        this.checkMemory(allMetrics.memory);
-        this.checkApiPerformance(allMetrics.apiPerformance);
-        this.checkErrorRate(allMetrics.errorRate);
-        this.checkRedisHealth(allMetrics.redisHealth);
+    async checkAllMetrics(allMetrics) {
+        await this.checkMongoPool(allMetrics.mongoPool);
+        await this.checkSocketConnections(allMetrics.socketConnections);
+        await this.checkMemory(allMetrics.memory);
+        await this.checkApiPerformance(allMetrics.apiPerformance);
+        await this.checkErrorRate(allMetrics.errorRate);
+        await this.checkRedisHealth(allMetrics.redisHealth);
     }
 }
 
