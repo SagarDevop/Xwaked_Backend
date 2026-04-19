@@ -444,11 +444,12 @@ export const searchUsers = tryCatch(async (req, res) => {
     .limit(10)
     .populate("owner", "name username profilePic isPrivate updatedAt");
 
-  // Sanitize reflections for privacy
-  posts = posts.map(post => {
-    const isOwner = !isGuest && post.owner._id.toString() === req.user._id.toString();
-    if (!isOwner) {
-      post.reflections = [];
+  // Sanitize for privacy and handle missing data
+  posts = posts.filter(post => post && post.owner).map(post => {
+    const isOwner = !isGuest && post.owner && post.owner._id.toString() === req.user?._id?.toString();
+    // Use safe assignments
+    if (post.reflections) {
+        if (!isOwner) post.reflections = [];
     }
     return post;
   });
@@ -498,30 +499,36 @@ export const getSavedPosts = tryCatch(async (req, res) => {
   });
 
   // Sanitize engagement within saved posts
-  savedPosts = savedPosts.map(post => {
-    const isOwner = post.owner._id.toString() === req.user._id.toString();
+  savedPosts = savedPosts.filter(post => post && post.owner).map(post => {
+    const isOwner = req.user && post.owner && post.owner._id.toString() === req.user._id.toString();
 
-    // Filter Reals
-    if (post.reals && post.reals.length > 0) {
+    // Filter Reals (Strictly data check)
+    if (post.reals && Array.isArray(post.reals)) {
       post.reals = post.reals.filter(id => id && !hiddenUserIds.includes(id.toString()));
+    } else {
+      post.reals = [];
     }
 
     // Filter Reflections
-    if (isOwner) {
-      if (post.reflections && post.reflections.length > 0) {
-        post.reflections = post.reflections.filter(id => id && !hiddenUserIds.includes(id.toString()));
-      }
+    if (post.reflections && Array.isArray(post.reflections)) {
+        if (isOwner) {
+          post.reflections = post.reflections.filter(id => id && !hiddenUserIds.includes(id.toString()));
+        } else {
+          post.reflections = [];
+        }
     } else {
       post.reflections = [];
     }
 
     // Filter Comments
-    if (post.comments && post.comments.length > 0) {
+    if (post.comments && Array.isArray(post.comments)) {
       post.comments = post.comments.filter(comment => {
-        if (!comment.user) return false;
+        if (!comment || !comment.user) return false;
         const commentUserId = comment.user._id ? comment.user._id.toString() : comment.user.toString();
         return !hiddenUserIds.includes(commentUserId);
       });
+    } else {
+      post.comments = [];
     }
     return post;
   });

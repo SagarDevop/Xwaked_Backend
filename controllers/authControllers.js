@@ -25,9 +25,10 @@ const registerUser = tryCatch(async (req, res) => {
     const file = req.file;
 
     // Profile pic is optional — use default if not provided
+    const baseUrl = (process.env.BASE_URL || "").replace(/\/$/, "");
     let profilePicData = {
         id: "default",
-        url: "/images/default-avatar.png"
+        url: baseUrl ? `${baseUrl}/images/default-avatar.png` : "/images/default-avatar.png"
     };
 
     if (file) {

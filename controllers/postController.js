@@ -173,27 +173,35 @@ export const getAllPosts = TryCatch(async (req, res) => {
 
     // 3. Projection Stage (Optimization & Sanitization) - Reused
     const projectStage = {
-        caption: 1,
-        post: 1,
-        type: 1,
+        caption: { $ifNull: ["$caption", ""] },
+        post: {
+            id: { $ifNull: ["$post.id", ""] },
+            url: { $ifNull: ["$post.url", ""] },
+            thumbnailUrl: { $ifNull: ["$post.thumbnailUrl", ""] },
+            mediaType: { $ifNull: ["$post.mediaType", "image"] }
+        },
+        type: { $ifNull: ["$type", "post"] },
         createdAt: 1,
-        views: 1,
-        commentsCount: 1,
+        views: { $ifNull: ["$views", 0] },
+        commentsCount: { $ifNull: ["$commentsCount", 0] },
         savesCount: { $ifNull: ["$savesCount", 0] },
         sharesCount: { $ifNull: ["$sharesCount", 0] },
         owner: {
             _id: 1,
-            name: 1,
-            username: 1,
-            profilePic: 1,
-            isPrivate: 1,
+            name: { $ifNull: ["$owner.name", "User"] },
+            username: { $ifNull: ["$owner.username", "user"] },
+            profilePic: {
+                id: { $ifNull: ["$owner.profilePic.id", "default"] },
+                url: { $ifNull: ["$owner.profilePic.url", ""] }
+            },
+            isPrivate: { $ifNull: ["$owner.isPrivate", false] },
             updatedAt: 1
         },
-        vibesUp: 1,
+        vibesUp: { $ifNull: ["$vibesUp", []] },
         vibesDown: {
             $cond: {
                 if: { $eq: ["$owner._id", userObjectId] },
-                then: "$vibesDown",
+                then: { $ifNull: ["$vibesDown", []] },
                 else: []
             }
         }
@@ -330,27 +338,35 @@ export const getReels = TryCatch(async (req, res) => {
 
     // 3. Projection Stage
     const projectStage = {
-        caption: 1,
-        post: 1,
-        type: 1,
+        caption: { $ifNull: ["$caption", ""] },
+        post: {
+            id: { $ifNull: ["$post.id", ""] },
+            url: { $ifNull: ["$post.url", ""] },
+            thumbnailUrl: { $ifNull: ["$post.thumbnailUrl", ""] },
+            mediaType: { $ifNull: ["$post.mediaType", "video"] }
+        },
+        type: { $ifNull: ["$type", "reel"] },
         createdAt: 1,
-        views: 1,
-        commentsCount: 1,
+        views: { $ifNull: ["$views", 0] },
+        commentsCount: { $ifNull: ["$commentsCount", 0] },
         savesCount: { $ifNull: ["$savesCount", 0] },
         sharesCount: { $ifNull: ["$sharesCount", 0] },
         owner: {
             _id: 1,
-            name: 1,
-            username: 1,
-            profilePic: 1,
-            isPrivate: 1,
+            name: { $ifNull: ["$owner.name", "User"] },
+            username: { $ifNull: ["$owner.username", "user"] },
+            profilePic: {
+                id: { $ifNull: ["$owner.profilePic.id", "default"] },
+                url: { $ifNull: ["$owner.profilePic.url", ""] }
+            },
+            isPrivate: { $ifNull: ["$owner.isPrivate", false] },
             updatedAt: 1
         },
-        vibesUp: 1,
+        vibesUp: { $ifNull: ["$vibesUp", []] },
         vibesDown: {
             $cond: {
                 if: { $eq: ["$owner._id", userObjectId] },
-                then: "$vibesDown",
+                then: { $ifNull: ["$vibesDown", []] },
                 else: []
             }
         }
@@ -635,9 +651,32 @@ export const getRandomPosts = async (req, res) => {
         },
         {
             $project: {
-                vibesDown: 0,
-                "owner.password": 0,
-                "owner.__v": 0,
+                caption: { $ifNull: ["$caption", ""] },
+                post: {
+                    id: { $ifNull: ["$post.id", ""] },
+                    url: { $ifNull: ["$post.url", ""] },
+                    thumbnailUrl: { $ifNull: ["$post.thumbnailUrl", ""] },
+                    mediaType: { $ifNull: ["$post.mediaType", "image"] }
+                },
+                type: { $ifNull: ["$type", "post"] },
+                createdAt: 1,
+                views: { $ifNull: ["$views", 0] },
+                commentsCount: { $ifNull: ["$commentsCount", 0] },
+                savesCount: { $ifNull: ["$savesCount", 0] },
+                sharesCount: { $ifNull: ["$sharesCount", 0] },
+                owner: {
+                    _id: 1,
+                    name: { $ifNull: ["$owner.name", "User"] },
+                    username: { $ifNull: ["$owner.username", "user"] },
+                    profilePic: {
+                        id: { $ifNull: ["$owner.profilePic.id", "default"] },
+                        url: { $ifNull: ["$owner.profilePic.url", ""] }
+                    },
+                    isPrivate: { $ifNull: ["$owner.isPrivate", false] },
+                    updatedAt: 1
+                },
+                vibesUp: { $ifNull: ["$vibesUp", []] },
+                vibesDown: { $literal: [] } // Hidden for random posts
             }
         }
     ]);
@@ -793,19 +832,37 @@ export const getUserPosts = TryCatch(async (req, res) => {
 
     const processedPosts = posts.map(p => ({
         ...p,
+        caption: p.caption || "",
+        post: {
+            id: p.post?.id || "",
+            url: p.post?.url || "",
+            thumbnailUrl: p.post?.thumbnailUrl || "",
+            mediaType: p.post?.mediaType || (p.type === "reel" ? "video" : "image")
+        },
         savesCount: p.savesCount || 0,
-        sharesCount: p.sharesCount || 0
-    }));
+        views: p.views || 0,
+        commentsCount: p.commentsCount || 0,
+        sharesCount: p.sharesCount || 0,
+        owner: p.owner ? {
+            _id: p.owner._id,
+            name: p.owner.name || "User",
+            username: p.owner.username || "user",
+            profilePic: {
+                id: p.owner.profilePic?.id || "default",
+                url: p.owner.profilePic?.url || ""
+            },
+            isPrivate: p.owner.isPrivate || false,
+            updatedAt: p.owner.updatedAt
+        } : null,
+        vibesUp: p.vibesUp || [],
+        vibesDown: (p.owner && !isGuest && p.owner._id.toString() === req.user?._id?.toString()) ? (p.vibesDown || []) : []
+    })).filter(p => p.owner);
 
-    const totalCount = await Post.countDocuments(matchQuery);
-
-    res.json({ 
+    res.json({
         posts: processedPosts,
-        reels: requestedType === "reel" ? processedPosts : [],
         pagination: {
-            page,
+            currentPage: page,
             limit,
-            total: totalCount,
             hasMore: processedPosts.length === limit
         }
     });
